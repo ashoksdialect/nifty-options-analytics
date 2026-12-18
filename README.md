@@ -1,4 +1,10 @@
-﻿# NIFTY data on Cloudflare Pages
+# Cloudflare Workers deployment
+
+For analytics.ashoksdialect.workers.dev connect the analytics Worker to main. In Settings > Build use the repository root, leave the build command empty and use npx wrangler deploy as the deploy command. Wrangler reads wrangler.json, runs python3 pages.py and uploads only dist. Remove any previous --assets argument. Do not configure the same build twice.
+
+After deployment check /data/ and /tables/catalog.js. The latter must start with const catalog=. A missing catalog leaves the viewer empty.
+
+# NIFTY data on Cloudflare Pages
 
 Connect a Git repository containing this directory and all CSV folders to Cloudflare Pages. Select the production branch you will push to.
 

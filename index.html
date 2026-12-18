@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NIFTY | Market data</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f9;color:#172d42;font:14px "Segoe UI",sans-serif}
+header,nav,section,footer,form{display:flex;align-items:center;gap:12px}
+header,nav{padding:0 3vw}
+header{height:66px;background:#10283f;color:white}
+header strong{font-size:20px;letter-spacing:1px}
+header span{border-left:1px solid #52677b;padding-left:14px;color:#d3dfeb}
+nav{background:white;gap:24px;overflow:auto;border-bottom:1px solid #d6dfe7}
+a{white-space:nowrap;padding:16px 1px 13px;border-bottom:3px solid transparent;text-decoration:none;color:#496077;font-weight:600}
+a[aria-current],a:hover{color:#007466;border-color:#009782}
+main{margin:0 3vw}
+section,footer{justify-content:space-between;flex-wrap:wrap;color:#52667a}
+section{padding:20px 0 14px}
+h1{font-size:23px;color:#10283f;margin:0}
+article{background:white;border:1px solid #d6dfe7;border-radius:8px;overflow:hidden}
+#grid{overflow:auto;max-height:calc(100dvh - 275px);min-height:180px}
+table{border-spacing:0;width:100%;white-space:pre;font:13px Consolas,monospace;text-align:right}
+td,th{padding:9px 14px;border-bottom:1px solid #e5ebf0}
+th{position:sticky;top:0;background:#e6eef4;color:#344d65;font:600 13px "Segoe UI",sans-serif;white-space:nowrap}
+td:first-child,th:first-child{position:sticky;left:0;background:#edf3f7;color:#597085}
+th:first-child{z-index:1}
+:nth-child(2):is(td,th){text-align:left}
+tbody tr:nth-child(even){background:#f8fafc}
+tbody tr:hover{background:#e3f6f1}
+footer{padding:12px 16px;border-top:1px solid #d6dfe7;font-size:13px}
+button,input{font:inherit;border:1px solid #cbd7df;background:white;border-radius:5px;padding:7px 10px;color:#153850}
+input{width:84px}
+button:enabled{cursor:pointer;background:#006f64;color:white;border-color:#006f64}
+button:disabled{color:#8795a4}
+@media(max-width:700px){form{gap:5px}footer{padding:10px}#grid{max-height:55dvh}section{gap:4px}}
+</style>
+<header><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="#54debf" stroke-width="6" d="M5 26V15M15 26V4M25 26V10"/></svg><strong>NIFTY</strong><span>Market data</span></header>
+<nav aria-label="Tables"></nav>
+<main>
+<section><h1></h1><span id="summary"></span></section>
+<article>
+<div id="grid" tabindex="0"><table aria-label="Market data"><thead></thead><tbody></tbody></table></div>
+<footer><span id="range" aria-live="polite"></span>
+<form><button type="button" id="prev">Previous</button>
+<label>Page <input type="number" min="1" required></label><span id="total"></span>
+<button>Go</button><button id="next" type="button">Next</button></form></footer>
+</article>
+</main>
+<script src="tables/catalog.js"></script>
+<script>
+const $ = selector => document.querySelector(selector)
+const fmt = n => n.toLocaleString('en-US')
+const limit = 100
+let selected, page, cache, request = 0
+const links = catalog.tables.map(({folder}) => {
+  const a = document.createElement('a')
+  a.href = '#' + encodeURIComponent(folder)
+  a.textContent = folder.split('/').pop().replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase()).replace(/^Vix$/,'VIX')
+  a.title = folder
+  $('nav').append(a)
+  return a
+})
+function addRow(parent, values, tag){
+  const tr = document.createElement('tr')
+  for(const value of values){
+    const cell = document.createElement(tag)
+    cell.textContent = value
+    tr.append(cell)
+  }
+  parent.append(tr)
+}
+function selectTable(initialPage=1){
+  selected = Math.max(0, links.findIndex(a=>a.hash===location.hash))
+  links.forEach((a,i)=>a.toggleAttribute('aria-current',i===selected))
+  const t = catalog.tables[selected]
+  $('h1').textContent = (t.folder.startsWith('nifty_50_index/')?'NIFTY 50 / ':'') + links[selected].textContent
+  $('#summary').textContent = fmt(t.count)+' rows · '+t.columns.length+' columns · '+t.files+' CSV '+(t.files===1?'file':'files')
+  $('thead').replaceChildren()
+  addRow($('thead'),['#',...t.columns],'th')
+  $('#grid').scrollLeft = 0
+  show(initialPage)
+}
+async function show(number){
+  const id = ++request
+  const {count} = catalog.tables[selected]
+  const pages = Math.max(1,Math.ceil(count/limit))
+  page = Math.min(pages,Math.max(1,number))
+  $('input').max = pages
+  $('input').value = page
+  $('#total').textContent = 'of '+fmt(pages)
+  $('#prev').disabled = page===1
+  $('#next').disabled = page===pages
+  const start = (page-1)*limit
+  const end = Math.min(count,start+limit)
+  const src = 'tables/'+selected+'-'+Math.floor(start/catalog.size)+'.js'
+  $('tbody').replaceChildren()
+  $('#range').textContent = count?'Loading rows…':'No rows'
+  if(!count)return
+  if(cache?.src!==src){
+    const script = document.createElement('script')
+    script.src = src
+    await new Promise(done=>{
+      script.onload = script.onerror = done
+      document.head.append(script)
+    })
+    script.remove()
+    if(id!==request)return
+    if(!script.rows){
+      $('#range').textContent = 'Could not load '+src+'. Run python build.py and reload.'
+      return
+    }
+    cache = {src,rows:script.rows}
+  }
+  const fragment = document.createDocumentFragment()
+  for(let i=start;i<end;i++) addRow(fragment,[fmt(i+1),...cache.rows[i%catalog.size]],'td')
+  $('tbody').append(fragment)
+  $('#grid').scrollTop = 0
+  $('#range').textContent = 'Rows '+fmt(start+1)+'–'+fmt(end)+' of '+fmt(count)
+}
+$('form').onsubmit = e=>{e.preventDefault();show(Number($('input').value))}
+$('#prev').onclick = ()=>show(page-1)
+$('#next').onclick = ()=>show(page+1)
+window.onhashchange = ()=>{
+  
+  selectTable()
+}
+if(new URLSearchParams(location.search).has('watch')){
+  setInterval(()=>{
+    const check = document.createElement('script')
+    check.src = 'tables/revision.js?t='+Date.now()
+    check.onload = ()=>{
+      check.remove()
+      if(check.version && check.version!==catalog.revision){
+        location.replace('?watch&page='+page+'&v='+check.version+location.hash)
+      }
+    }
+    check.onerror = ()=>check.remove()
+    document.head.append(check)
+  },4000)
+}
+selectTable(Number(new URLSearchParams(location.search).get('page')) || 1)
+</script>
+</html>

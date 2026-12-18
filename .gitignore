@@ -1,0 +1,4 @@
+/tables/
+/dist/
+__pycache__/
+/.pages-build-*/

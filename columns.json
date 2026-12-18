@@ -1,0 +1,78 @@
+{
+  "options": [
+    "Symbol",
+    "Date",
+    "Expiry",
+    "Option type",
+    "Strike Price",
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "LTP",
+    "Settle Price",
+    "No. of contracts",
+    "Turnover * in ₹ Lakhs",
+    "Premium Turnover ** in ₹ Lakhs",
+    "Open Int",
+    "Change in OI",
+    "Underlying Value"
+  ],
+  "vix": [
+    "Date",
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Prev. Close",
+    "Change",
+    "% Change"
+  ],
+  "yield": [
+    "Index Name",
+    "Date",
+    "P/E",
+    "P/B",
+    "Div Yield%"
+  ],
+  "nifty_50_index/arbitrage": [
+    "Index Name",
+    "Date",
+    "Open",
+    "High",
+    "Low",
+    "Close"
+  ],
+  "nifty_50_index/futures": [
+    "Index Name",
+    "Date",
+    "Open",
+    "High",
+    "Low",
+    "Close"
+  ],
+  "nifty_50_index/historical": [
+    "Index Name",
+    "Date",
+    "Open",
+    "High",
+    "Low",
+    "Close"
+  ],
+  "nifty_50_index/inverse": [
+    "Index Name",
+    "Date",
+    "Open",
+    "High",
+    "Low",
+    "Close"
+  ],
+  "nifty_50_index/leverage": [
+    "Index Name",
+    "Date",
+    "Open",
+    "High",
+    "Low",
+    "Close"
+  ]
+}
